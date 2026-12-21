@@ -233,7 +233,7 @@ $("q").onchange = $("fx").onchange = noteUpdate;
 $("dl").onclick = async () => {
   const q = $("q").value, fx = $("fx").value, ultra = q === "ultra", wants = ultra || !!fx;
   $("dl").disabled = true; $("save").hidden = true; busy(true);
-  say(wants ? "Video işleniyor, ultra kalite ve efektler daha uzun sürebilir…" : "Video hazırlanıyor, bu birkaç saniye sürebilir…");
+  say($("mode").value === "audio" ? "Ses hazırlanıyor..." : "Video hazırlanıyor...");
   try {
     const req = {
   url,
@@ -245,7 +245,7 @@ $("dl").onclick = async () => {
     const d = await api("/api/download", req);
     const href = `/api/file/${d.id}?name=${encodeURIComponent(d.name)}`;
     $("save").href = href; $("save").hidden = false;
-    say(wants && !d.enhanced ? "Video hazır, ancak sunucu ultra kalite ve efektleri henüz desteklemiyor, orijinal haliyle indirildi." : "Video hazır.");
+    say($("mode").value === "audio" ? "MP3 hazır." : "Video hazır.");
     location.href = href;
   } catch (err) { say(err.message, true); }
   $("dl").disabled = false; busy(false);

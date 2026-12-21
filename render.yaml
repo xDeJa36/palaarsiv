@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: pala-arsiv-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health

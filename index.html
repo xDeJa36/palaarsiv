@@ -137,7 +137,10 @@ footer p{margin:0}
                 </select>
               </label>
               <p class="note" id="note" hidden></p>
-              <button id="dl">Seçilen kalitede indir</button>
+ <select id="mode">
+  <option value="video">Video (MP4)</option>
+  <option value="audio">Sadece ses (MP3)</option>
+</select>
               <a id="save" class="btn" hidden>Dosyayı kaydet</a>
             </div>
           </div>
@@ -217,7 +220,11 @@ $("dl").onclick = async () => {
   $("dl").disabled = true; $("save").hidden = true; busy(true);
   say(wants ? "Video işleniyor, ultra kalite ve efektler daha uzun sürebilir…" : "Video hazırlanıyor, bu birkaç saniye sürebilir…");
   try {
-    const req = {url, height: (q && !ultra) ? +q : null};
+    const req = {
+  url,
+  height: (q && !ultra) ? +q : null,
+  audio_only: $("mode").value === "audio"
+};
     if (ultra) req.ultra = true;
     if (fx) req.enhance = fx;
     const d = await api("/api/download", req);

@@ -64,6 +64,8 @@ def ydl_opts(**extra):
         "socket_timeout": 25,
         "retries": 2,
         "merge_output_format": "mp4",
+        "extractor_retries": 3,
+"force_ipv4": True,
     }
     options.update(extra)
     return options

@@ -76,6 +76,10 @@ def clean_name(name):
     return re.sub(r"\s+", " ", name).strip(" .")[:90] or "video"
 
 
+@app.get("/version")
+def version():
+    import yt_dlp
+    return {"yt_dlp_version": yt_dlp.version.__version__}
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "PALA ARŞİV"}

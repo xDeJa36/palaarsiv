@@ -1,0 +1,604 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PALA ARŞİV | Yönetim Paneli</title>
+<style>
+:root {
+  --bg:#070707;
+  --panel:#111;
+  --panel2:#171717;
+  --line:#292929;
+  --text:#f4f0e8;
+  --muted:#898989;
+  --accent:#d6b36a;
+  --green:#6bd49b;
+  --red:#ff7777;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+}
+button,input{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.login-wrap{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+.login-box{
+  width:100%;
+  max-width:390px;
+  padding:34px;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:18px;
+  text-align:center;
+}
+.logo{
+  color:var(--accent);
+  font-family:Georgia,serif;
+  font-size:30px;
+  letter-spacing:5px;
+  margin-bottom:8px;
+}
+.subtitle{
+  color:var(--muted);
+  font-size:12px;
+  letter-spacing:3px;
+  margin-bottom:30px;
+}
+input{
+  width:100%;
+  padding:14px;
+  border-radius:9px;
+  border:1px solid var(--line);
+  background:#080808;
+  color:white;
+  outline:none;
+  margin-bottom:12px;
+}
+input:focus{border-color:var(--accent)}
+.btn{
+  width:100%;
+  border:0;
+  border-radius:9px;
+  padding:14px;
+  background:var(--accent);
+  color:#111;
+  font-weight:bold;
+}
+.btn:hover{filter:brightness(1.1)}
+.error{
+  color:var(--red);
+  font-size:13px;
+  margin-top:14px;
+  min-height:18px;
+}
+header{
+  border-bottom:1px solid var(--line);
+  padding:19px 5%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:15px;
+}
+.header-logo{
+  font-family:Georgia,serif;
+  letter-spacing:4px;
+  color:var(--accent);
+  font-size:23px;
+}
+.header-right{
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.status{
+  color:var(--green);
+  font-size:12px;
+}
+.small-btn{
+  border:1px solid var(--line);
+  background:var(--panel2);
+  color:var(--text);
+  border-radius:8px;
+  padding:9px 13px;
+}
+main{
+  width:100%;
+  max-width:1250px;
+  padding:35px 22px 60px;
+  margin:auto;
+}
+.heading{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  margin-bottom:25px;
+}
+h1{
+  font-size:25px;
+  margin:0 0 7px;
+}
+.muted{color:var(--muted);font-size:13px}
+.cards{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:15px;
+  margin-bottom:20px;
+}
+.card,.section{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:13px;
+  padding:21px;
+}
+.card-label{
+  color:var(--muted);
+  font-size:12px;
+  margin-bottom:14px;
+}
+.card-value{
+  font-size:32px;
+  font-weight:bold;
+  letter-spacing:-1px;
+}
+.card-note{
+  font-size:11px;
+  color:var(--muted);
+  margin-top:9px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:1.5fr 1fr;
+  gap:18px;
+  margin-bottom:18px;
+}
+.section h2{
+  font-size:16px;
+  margin:0 0 22px;
+}
+.chart{
+  height:235px;
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-around;
+  gap:12px;
+  border-bottom:1px solid var(--line);
+  padding:15px 0 0;
+}
+.day{
+  flex:1;
+  min-width:0;
+  height:100%;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  align-items:center;
+  gap:8px;
+}
+.bars{
+  height:190px;
+  width:100%;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  gap:5px;
+}
+.bar{
+  width: min(28px,40%);
+  min-height:2px;
+  border-radius:5px 5px 0 0;
+  transition:height .3s;
+}
+.bar.visits{background:var(--accent)}
+.bar.downloads{background:#6595d9}
+.day-label{
+  color:var(--muted);
+  font-size:10px;
+  padding-bottom:9px;
+}
+.legend{
+  display:flex;
+  gap:18px;
+  margin-top:16px;
+  color:var(--muted);
+  font-size:11px;
+}
+.dot{
+  display:inline-block;
+  width:8px;height:8px;
+  border-radius:50%;
+  margin-right:5px;
+}
+.platform-list{
+  display:flex;
+  flex-direction:column;
+  gap:17px;
+}
+.platform-top{
+  display:flex;
+  justify-content:space-between;
+  font-size:13px;
+  margin-bottom:8px;
+}
+.track{
+  height:7px;
+  background:#252525;
+  border-radius:20px;
+  overflow:hidden;
+}
+.fill{
+  height:100%;
+  background:var(--accent);
+  border-radius:20px;
+}
+.empty{
+  color:var(--muted);
+  font-size:13px;
+  text-align:center;
+  padding:25px 0;
+}
+.footer{
+  text-align:center;
+  color:#555;
+  font-size:11px;
+  margin-top:35px;
+}
+@media(max-width:850px){
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid{grid-template-columns:1fr}
+}
+@media(max-width:480px){
+  header{padding:16px}
+  .header-logo{font-size:18px}
+  main{padding:25px 14px}
+  .card{padding:16px}
+  .card-value{font-size:26px}
+  .heading{align-items:flex-start}
+  h1{font-size:21px}
+}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-wrap">
+  <div class="login-box">
+    <div class="logo">PALA ARŞİV</div>
+    <div class="subtitle">YÖNETİM PANELİ</div>
+    <form id="loginForm">
+      <input
+        id="password"
+        type="password"
+        placeholder="Admin şifresi"
+        autocomplete="current-password"
+        required
+      >
+      <button class="btn" id="loginBtn" type="submit">
+        GİRİŞ YAP
+      </button>
+    </form>
+    <div class="error" id="loginError"></div>
+  </div>
+</div>
+
+<div id="dashboard" class="hidden">
+  <header>
+    <div class="header-logo">PALA ARŞİV</div>
+    <div class="header-right">
+      <span class="status">● SİSTEM AKTİF</span>
+      <button class="small-btn" id="logoutBtn">Çıkış</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="heading">
+      <div>
+        <h1>Genel Bakış</h1>
+        <div class="muted">PALA ARŞİV istatistikleri</div>
+      </div>
+      <button class="small-btn" id="refreshBtn">↻ Yenile</button>
+    </div>
+
+    <div class="cards">
+      <div class="card">
+        <div class="card-label">TOPLAM ZİYARET</div>
+        <div class="card-value" id="visits">—</div>
+        <div class="card-note">Kaydedilen ziyaretler</div>
+      </div>
+      <div class="card">
+        <div class="card-label">TOPLAM İNDİRME</div>
+        <div class="card-value" id="downloads">—</div>
+        <div class="card-note">Başarılı indirmeler</div>
+      </div>
+      <div class="card">
+        <div class="card-label">MP4 İNDİRME</div>
+        <div class="card-value" id="mp4">—</div>
+        <div class="card-note">Video indirmeleri</div>
+      </div>
+      <div class="card">
+        <div class="card-label">MP3 İNDİRME</div>
+        <div class="card-value" id="mp3">—</div>
+        <div class="card-note">Ses indirmeleri</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="section">
+        <h2>Son 7 Gün</h2>
+        <div class="chart" id="dailyChart"></div>
+        <div class="legend">
+          <span><i class="dot" style="background:#d6b36a"></i>Ziyaret</span>
+          <span><i class="dot" style="background:#6595d9"></i>İndirme</span>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Platform Dağılımı</h2>
+        <div class="platform-list" id="platforms">
+          <div class="empty">Veriler yükleniyor...</div>
+        </div>
+      </section>
+    </div>
+
+    <section class="section">
+      <h2>İndirme Formatları</h2>
+      <div class="platform-list" id="formats"></div>
+    </section>
+
+    <div class="footer" id="updated">
+      PALA ARŞİV • Yönetim Paneli
+    </div>
+  </main>
+</div>
+
+<script>
+const API = "https://pala-arsiv-api.onrender.com";
+const TOKEN_KEY = "pala_admin_token";
+
+const $ = id => document.getElementById(id);
+
+function showLogin(message = "") {
+  $("dashboard").classList.add("hidden");
+  $("loginScreen").classList.remove("hidden");
+  $("loginError").textContent = message;
+}
+
+function showDashboard() {
+  $("loginScreen").classList.add("hidden");
+  $("dashboard").classList.remove("hidden");
+}
+
+async function apiRequest(path, options = {}) {
+  const token = localStorage.getItem(TOKEN_KEY);
+
+  const response = await fetch(API + path, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? {"X-Admin-Token": token} : {}),
+      ...(options.headers || {})
+    }
+  });
+
+  let data = {};
+  try {
+    data = await response.json();
+  } catch {}
+
+  if (!response.ok) {
+    if (response.status === 401) {
+      localStorage.removeItem(TOKEN_KEY);
+      showLogin("Oturum sona erdi. Tekrar giriş yap.");
+    }
+    throw new Error(data.detail || "Bir hata oluştu.");
+  }
+
+  return data;
+}
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const password = $("password").value;
+  const button = $("loginBtn");
+
+  button.disabled = true;
+  button.textContent = "GİRİŞ YAPILIYOR...";
+  $("loginError").textContent = "";
+
+  try {
+    const response = await fetch(API + "/api/admin/login", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({password})
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.detail || "Giriş başarısız.");
+    }
+
+    localStorage.setItem(TOKEN_KEY, data.token);
+    $("password").value = "";
+    showDashboard();
+    await loadStats();
+
+  } catch (error) {
+    $("loginError").textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "GİRİŞ YAP";
+  }
+});
+
+function formatNumber(value) {
+  return Number(value || 0).toLocaleString("tr-TR");
+}
+
+function renderDaily(daily) {
+  const chart = $("dailyChart");
+  chart.innerHTML = "";
+
+  if (!daily || !daily.length) {
+    chart.innerHTML = '<div class="empty">Henüz veri yok.</div>';
+    return;
+  }
+
+  const max = Math.max(
+    1,
+    ...daily.map(d => Math.max(
+      Number(d.visits || 0),
+      Number(d.downloads || 0)
+    ))
+  );
+
+  daily.forEach(item => {
+    const date = new Date(item.date + "T12:00:00");
+
+    const label = date.toLocaleDateString("tr-TR", {
+      day:"2-digit",
+      month:"2-digit"
+    });
+
+    const day = document.createElement("div");
+    day.className = "day";
+
+    const bars = document.createElement("div");
+    bars.className = "bars";
+
+    const visitBar = document.createElement("div");
+    visitBar.className = "bar visits";
+    visitBar.style.height =
+      Math.max(2, Number(item.visits || 0) / max * 100) + "%";
+    visitBar.title = "Ziyaret: " + formatNumber(item.visits);
+
+    const downloadBar = document.createElement("div");
+    downloadBar.className = "bar downloads";
+    downloadBar.style.height =
+      Math.max(2, Number(item.downloads || 0) / max * 100) + "%";
+    downloadBar.title = "İndirme: " + formatNumber(item.downloads);
+
+    const dateLabel = document.createElement("div");
+    dateLabel.className = "day-label";
+    dateLabel.textContent = label;
+
+    bars.append(visitBar, downloadBar);
+    day.append(bars, dateLabel);
+    chart.appendChild(day);
+  });
+}
+
+function renderList(element, values) {
+  const container = $(element);
+  container.innerHTML = "";
+
+  const entries = Object.entries(values || {})
+    .sort((a,b) => Number(b[1]) - Number(a[1]));
+
+  if (!entries.length) {
+    container.innerHTML =
+      '<div class="empty">Henüz kayıt bulunmuyor.</div>';
+    return;
+  }
+
+  const max = Math.max(1, ...entries.map(x => Number(x[1])));
+
+  entries.forEach(([name, value]) => {
+    const item = document.createElement("div");
+
+    const top = document.createElement("div");
+    top.className = "platform-top";
+
+    const title = document.createElement("span");
+    title.textContent = name.toUpperCase();
+
+    const count = document.createElement("strong");
+    count.textContent = formatNumber(value);
+
+    top.append(title, count);
+
+    const track = document.createElement("div");
+    track.className = "track";
+
+    const fill = document.createElement("div");
+    fill.className = "fill";
+    fill.style.width =
+      (Number(value) / max * 100) + "%";
+
+    track.appendChild(fill);
+    item.append(top, track);
+    container.appendChild(item);
+  });
+}
+
+async function loadStats() {
+  $("refreshBtn").disabled = true;
+  $("refreshBtn").textContent = "Yükleniyor...";
+
+  try {
+    const data = await apiRequest("/api/admin/stats");
+
+    $("visits").textContent = formatNumber(data.total_visits);
+    $("downloads").textContent = formatNumber(data.total_downloads);
+    $("mp3").textContent = formatNumber(data.mp3_downloads);
+    $("mp4").textContent = formatNumber(data.mp4_downloads);
+
+    renderDaily(data.daily);
+    renderList("platforms", data.platforms);
+    renderList("formats", data.formats);
+
+    $("updated").textContent =
+      "Son güncelleme: " +
+      new Date().toLocaleString("tr-TR") +
+      (data.data_limited
+        ? " • Son 50.000 kayıt gösteriliyor."
+        : "");
+
+  } catch (error) {
+    if (localStorage.getItem(TOKEN_KEY)) {
+      $("updated").textContent = "Hata: " + error.message;
+    }
+  } finally {
+    $("refreshBtn").disabled = false;
+    $("refreshBtn").textContent = "↻ Yenile";
+  }
+}
+
+$("refreshBtn").addEventListener("click", loadStats);
+
+$("logoutBtn").addEventListener("click", async () => {
+  try {
+    await apiRequest("/api/admin/logout", {method:"POST"});
+  } catch {}
+
+  localStorage.removeItem(TOKEN_KEY);
+  showLogin();
+});
+
+async function start() {
+  if (!localStorage.getItem(TOKEN_KEY)) {
+    showLogin();
+    return;
+  }
+
+  showDashboard();
+  await loadStats();
+}
+
+start();
+</script>
+</body>
+</html>

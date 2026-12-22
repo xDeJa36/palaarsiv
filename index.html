@@ -217,51 +217,95 @@ $("f").onsubmit = async e => {
     $("th").src = d.thumbnail || ""; $("th").style.display = d.thumbnail ? "block" : "none";
     $("ti").textContent = d.title || "Video"; $("up").textContent = d.uploader || "";
     $("q").innerHTML = `<option value="">En yüksek kalite</option><option value="ultra">Ultra kalite · 4K</option>` + d.heights.map(h => `<option value="${h}">${h}p</option>`).join("");
-    noteUpdate();
+
+noteUpdate();
     $("res").style.display = "block"; say("");
   } catch (err) { say(err.message, true); }
   $("go").disabled = false; busy(false);
 };
+
 function noteUpdate() {
   const q = $("q").value, fx = $("fx").value, n = $("note");
   let t = "";
-  if (q === "ultra") t = "Ultra: video 4K'ya yükseltilir, gürültüsü azaltılır ve keskinleştirilir. Yeni detay eklemez, daha net gösterir. Dosya büyür, işlem birkaç dakika sürebilir.";
-  else if (fx) t = "Renk ayarı indirmeden önce videoya uygulanır, biraz daha uzun sürebilir.";
-  n.textContent = t; n.hidden = !t;
+
+  if (q === "ultra") {
+    t = "Ultra: video 4K'ya yükseltilir, gürültüsü azaltılır ve keskinleştirilir. Yeni detay eklemez, daha net gösterir. Dosya büyür, işlem birkaç dakika sürebilir.";
+  } else if (fx) {
+    t = "Renk ayarı indirmeden önce videoya uygulanır, biraz daha uzun sürebilir.";
+  }
+
+  n.textContent = t;
+  n.hidden = !t;
 }
+
 $("q").onchange = $("fx").onchange = noteUpdate;
+
 $("dl").onclick = async () => {
-  const q = $("q").value, fx = $("fx").value, ultra = q === "ultra", wants = ultra || !!fx;
-  $("dl").disabled = true; $("save").hidden = true; busy(true);
+  const q = $("q").value;
+  const fx = $("fx").value;
+  const ultra = q === "ultra";
+
+  $("dl").disabled = true;
+  $("save").hidden = true;
+  busy(true);
+
   say($("mode").value === "audio" ? "Ses hazırlanıyor..." : "Video hazırlanıyor...");
+
   try {
     const req = {
-  url,
-  height: (q && !ultra) ? +q : null,
-  audio_only: $("mode").value === "audio"
-};
+      url,
+      height: (q && !ultra) ? +q : null,
+      audio_only: $("mode").value === "audio"
+    };
+
     if (ultra) req.ultra = true;
     if (fx) req.enhance = fx;
+
     const d = await api("/api/download", req);
     const href = `/api/file/${d.id}?name=${encodeURIComponent(d.name)}`;
-    $("save").href = href; $("save").hidden = false;
+
+    $("save").href = href;
+    $("save").hidden = false;
+
     say($("mode").value === "audio" ? "MP3 hazır." : "Video hazır.");
     location.href = href;
-  } catch (err) { say(err.message, true); }
-  $("dl").disabled = false; busy(false);
+
+  } catch (err) {
+    say(err.message, true);
+  }
+
+  $("dl").disabled = false;
+  busy(false);
 };
+
 // Fotoğraflar: static/foto/1.jpg, 2.jpg ... varsa otomatik gösterilir
 (async () => {
   let n = 0;
+
   for (let i = 1; i <= 8; i++) {
     await new Promise(done => {
       const im = new Image();
-      im.onload = () => { im.alt = "Fotoğraf " + i; $("strip").appendChild(im); n++; done(); };
-      im.onerror = done; im.src = `/foto/${i}.jpg`;
+
+      im.onload = () => {
+        im.alt = "Fotoğraf " + i;
+        $("strip").appendChild(im);
+        n++;
+        done();
+      };
+
+      im.onerror = done;
+      im.src = `/foto/${i}.jpg`;
     });
   }
+
   if (n) $("vitrin").hidden = false;
 })();
+
+// Ziyaret istatistiği
+fetch("https://pala-arsiv-api.onrender.com/api/visit", {
+  method: "POST"
+}).catch(() => {});
+
 </script>
 </body>
 </html>

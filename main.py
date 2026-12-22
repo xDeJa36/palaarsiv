@@ -2,16 +2,17 @@
 import os
 import json
 import urllib.request
+import urllib.parse
 import re
 import uuid
 import shutil
 import threading
 import secrets
-import time
 from pathlib import Path
 from urllib.parse import urlparse
+from datetime import datetime, timedelta, timezone
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Header
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -39,6 +40,10 @@ app.add_middleware(
 )
 
 jobs = threading.BoundedSemaphore(2)
+
+# Admin oturumları
+admin_sessions = {}
+ADMIN_SESSION_SECONDS = 12 * 60 * 60
 
 
 def save_stat(event_type, platform=None, file_format=None):
@@ -100,6 +105,10 @@ class LinkRequest(BaseModel):
     audio_only: bool = False
 
 
+class AdminLoginRequest(BaseModel):
+    password: str
+
+
 def checked_url(value):
     value = (value or "").strip()
     parsed = urlparse(value)
@@ -140,6 +149,215 @@ def clean_name(name):
     )
     return re.sub(r"\s+", " ", name).strip(" .")[:90] or "video"
 
+
+# -------------------------
+# ADMIN GİRİŞ SİSTEMİ
+# -------------------------
+
+@app.post("/api/admin/login")
+def admin_login(req: AdminLoginRequest):
+    admin_password = os.getenv("ADMIN_PASSWORD")
+
+    if not admin_password:
+        raise HTTPException(
+            503,
+            "Admin şifresi sunucuda tanımlanmamış."
+        )
+
+    if not secrets.compare_digest(
+        req.password,
+        admin_password
+    ):
+        raise HTTPException(401, "Şifre hatalı.")
+
+    now = time.time()
+
+    # Süresi dolan oturumları temizle
+    expired = [
+        token for token, expiry in admin_sessions.items()
+        if expiry < now
+    ]
+
+    for token in expired:
+        admin_sessions.pop(token, None)
+
+    token = secrets.token_urlsafe(48)
+
+    admin_sessions[token] = (
+        now + ADMIN_SESSION_SECONDS
+    )
+
+    return {
+        "ok": True,
+        "token": token,
+        "expires_in": ADMIN_SESSION_SECONDS
+    }
+
+
+def check_admin(x_admin_token: str = Header(default=None)):
+    if not x_admin_token:
+        raise HTTPException(401, "Admin girişi gerekli.")
+
+    expiry = admin_sessions.get(x_admin_token)
+
+    if not expiry or expiry < time.time():
+        admin_sessions.pop(x_admin_token, None)
+        raise HTTPException(
+            401,
+            "Oturum süresi dolmuş. Tekrar giriş yapın."
+        )
+
+    return True
+
+
+@app.post("/api/admin/logout")
+def admin_logout(
+    x_admin_token: str = Header(default=None)
+):
+    if x_admin_token:
+        admin_sessions.pop(x_admin_token, None)
+
+    return {"ok": True}
+
+
+@app.get("/api/admin/stats")
+def admin_stats(
+    x_admin_token: str = Header(default=None)
+):
+    check_admin(x_admin_token)
+
+    supabase_url = os.getenv("SUPABASE_URL")
+    secret_key = os.getenv("SUPABASE_SECRET_KEY")
+
+    if not supabase_url or not secret_key:
+        raise HTTPException(
+            503,
+            "İstatistik bağlantısı yapılandırılmamış."
+        )
+
+    rows = []
+    page_size = 1000
+    max_rows = 50000
+
+    try:
+        for offset in range(0, max_rows, page_size):
+            query = urllib.parse.urlencode({
+                "select": "event_type,platform,format,created_at",
+                "order": "created_at.desc"
+            })
+
+            req = urllib.request.Request(
+                supabase_url + "/rest/v1/site_stats?" + query,
+                headers={
+                    "apikey": secret_key,
+                    "Authorization": "Bearer " + secret_key,
+                    "Range-Unit": "items",
+                    "Range": f"{offset}-{offset + page_size - 1}"
+                },
+                method="GET"
+            )
+
+            with urllib.request.urlopen(req, timeout=20) as response:
+                batch = json.loads(response.read().decode("utf-8"))
+
+            rows.extend(batch)
+
+            if len(batch) < page_size:
+                break
+
+    except Exception:
+        raise HTTPException(
+            502,
+            "İstatistikler Supabase üzerinden alınamadı."
+        )
+
+    visits = 0
+    downloads = 0
+    mp3_count = 0
+    mp4_count = 0
+
+    platforms = {}
+    formats = {}
+    daily = {}
+
+    today = datetime.now(timezone.utc).date()
+
+    for i in range(7):
+        day = today - timedelta(days=6 - i)
+        daily[str(day)] = {
+            "visits": 0,
+            "downloads": 0
+        }
+
+    for row in rows:
+        event = row.get("event_type")
+        platform = row.get("platform") or "Diğer"
+        file_format = (row.get("format") or "").lower()
+
+        if event == "visit":
+            visits += 1
+
+        elif event == "download":
+            downloads += 1
+
+            platforms[platform] = (
+                platforms.get(platform, 0) + 1
+            )
+
+            formats[file_format] = (
+                formats.get(file_format, 0) + 1
+            )
+
+            if file_format == "mp3":
+                mp3_count += 1
+
+            if file_format == "mp4":
+                mp4_count += 1
+
+        created_at = row.get("created_at")
+
+        if created_at:
+            try:
+                date_value = datetime.fromisoformat(
+                    created_at.replace("Z", "+00:00")
+                ).date()
+
+                date_key = str(date_value)
+
+                if date_key in daily:
+                    if event == "visit":
+                        daily[date_key]["visits"] += 1
+
+                    elif event == "download":
+                        daily[date_key]["downloads"] += 1
+
+            except (ValueError, TypeError):
+                pass
+
+    return {
+        "ok": True,
+        "total_visits": visits,
+        "total_downloads": downloads,
+        "mp3_downloads": mp3_count,
+        "mp4_downloads": mp4_count,
+        "platforms": platforms,
+        "formats": formats,
+        "daily": [
+            {
+                "date": date,
+                "visits": values["visits"],
+                "downloads": values["downloads"]
+            }
+            for date, values in daily.items()
+        ],
+        "records_loaded": len(rows),
+        "data_limited": len(rows) >= max_rows
+    }
+
+
+# -------------------------
+# NORMAL SİTE ENDPOINTLERİ
+# -------------------------
 
 @app.get("/health")
 def health():

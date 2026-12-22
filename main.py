@@ -1,5 +1,7 @@
 
 import os
+import json
+import urllib.request
 import re
 import uuid
 import shutil
@@ -20,9 +22,9 @@ WORK = BASE / "downloads"
 WORK.mkdir(exist_ok=True)
 
 ALLOWED_HOSTS = (
-    "youtube.com", "youtu.be", "instagram.com", "tiktok.com",
-    "x.com", "twitter.com", "facebook.com", "fb.watch",
-    "dailymotion.com", "dai.ly"
+    "instagram.com", "tiktok.com",
+    "x.com", "twitter.com", "facebook.com",
+    "fb.watch", "dailymotion.com", "dai.ly"
 )
 
 app = FastAPI(title="PALA ARŞİV")
@@ -35,6 +37,60 @@ app.add_middleware(
 )
 
 jobs = threading.BoundedSemaphore(2)
+
+
+def save_stat(event_type, platform=None, file_format=None):
+    try:
+        supabase_url = os.getenv("SUPABASE_URL")
+        secret_key = os.getenv("SUPABASE_SECRET_KEY")
+
+        if not supabase_url or not secret_key:
+            return
+
+        data = {
+            "event_type": event_type,
+            "platform": platform,
+            "format": file_format
+        }
+
+        req = urllib.request.Request(
+            supabase_url + "/rest/v1/site_stats",
+            data=json.dumps(data).encode("utf-8"),
+            headers={
+                "apikey": secret_key,
+                "Authorization": "Bearer " + secret_key,
+                "Content-Type": "application/json",
+                "Prefer": "return=minimal"
+            },
+            method="POST"
+        )
+
+        with urllib.request.urlopen(req, timeout=5) as response:
+            response.read()
+
+    except Exception as exc:
+        print("İstatistik kaydedilemedi:", str(exc))
+
+
+def get_platform(url):
+    host = (urlparse(url).hostname or "").lower()
+
+    platforms = {
+        "instagram.com": "Instagram",
+        "tiktok.com": "TikTok",
+        "x.com": "X",
+        "twitter.com": "Twitter",
+        "facebook.com": "Facebook",
+        "fb.watch": "Facebook",
+        "dailymotion.com": "Dailymotion",
+        "dai.ly": "Dailymotion"
+    }
+
+    for domain, name in platforms.items():
+        if host == domain or host.endswith("." + domain):
+            return name
+
+    return "Diğer"
 
 
 class LinkRequest(BaseModel):
@@ -50,7 +106,10 @@ def checked_url(value):
     if parsed.scheme not in ("http", "https") or not host:
         raise HTTPException(400, "Geçerli bir bağlantı girin.")
 
-    if not any(host == h or host.endswith("." + h) for h in ALLOWED_HOSTS):
+    if not any(
+        host == h or host.endswith("." + h)
+        for h in ALLOWED_HOSTS
+    ):
         raise HTTPException(400, "Bu platform desteklenmiyor.")
 
     return value
@@ -65,24 +124,43 @@ def ydl_opts(**extra):
         "retries": 2,
         "merge_output_format": "mp4",
         "extractor_retries": 3,
-"force_ipv4": True,
+        "force_ipv4": True,
     }
     options.update(extra)
     return options
 
 
 def clean_name(name):
-    name = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "_", name or "video")
+    name = re.sub(
+        r'[\\/:*?"<>|\x00-\x1f]',
+        "_",
+        name or "video"
+    )
     return re.sub(r"\s+", " ", name).strip(" .")[:90] or "video"
+
+
+@app.get("/health")
+def health():
+    import yt_dlp
+    return {
+        "status": "ok",
+        "service": "PALA ARŞİV",
+        "yt_dlp_version": yt_dlp.version.__version__
+    }
 
 
 @app.get("/version")
 def version():
     import yt_dlp
-    return {"yt_dlp_version": yt_dlp.version.__version__}
-@app.get("/health")
-def health():
-    return {"status": "ok", "service": "PALA ARŞİV"}
+    return {
+        "yt_dlp_version": yt_dlp.version.__version__
+    }
+
+
+@app.post("/api/visit")
+def register_visit():
+    save_stat("visit")
+    return {"ok": True}
 
 
 @app.post("/api/info")
@@ -177,13 +255,22 @@ def download(req: LinkRequest):
         if not candidates:
             raise RuntimeError("İndirilen dosya bulunamadı.")
 
-        output = max(candidates, key=lambda p: p.stat().st_size)
+        output = max(
+            candidates,
+            key=lambda p: p.stat().st_size
+        )
 
         filename = clean_name(data.get("title")) + output.suffix
 
         (folder / "meta.txt").write_text(
             filename + "\n" + output.name,
             encoding="utf-8"
+        )
+
+        save_stat(
+            "download",
+            platform=get_platform(url),
+            file_format="mp3" if req.audio_only else output.suffix.lstrip(".").lower()
         )
 
         return {

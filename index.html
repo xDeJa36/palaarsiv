@@ -301,10 +301,18 @@ $("dl").onclick = async () => {
   if (n) $("vitrin").hidden = false;
 })();
 
-// Ziyaret istatistiği
-fetch("https://pala-arsiv-api.onrender.com/api/visit", {
-  method: "POST"
-}).catch(() => {});
+// 24 saatlik ziyaretçi kontrolü
+const visitKey = "pala_arsiv_last_visit";
+const lastVisit = Number(localStorage.getItem(visitKey) || 0);
+const now = Date.now();
+
+if (now - lastVisit >= 24 * 60 * 60 * 1000) {
+  localStorage.setItem(visitKey, String(now));
+
+  fetch("https://pala-arsiv-api.onrender.com/api/visit", {
+    method: "POST"
+  }).catch(() => {});
+}
 
 </script>
 </body>

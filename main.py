@@ -8,6 +8,7 @@ import uuid
 import shutil
 import threading
 import secrets
+import time
 from pathlib import Path
 from urllib.parse import urlparse
 from datetime import datetime, timedelta, timezone
@@ -18,7 +19,6 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from yt_dlp import YoutubeDL
 from yt_dlp.utils import DownloadError
-
 
 BASE = Path(__file__).resolve().parent
 WORK = BASE / "downloads"
@@ -137,6 +137,7 @@ def ydl_opts(**extra):
         "extractor_retries": 3,
         "force_ipv4": True,
     }
+
     options.update(extra)
     return options
 
@@ -147,6 +148,7 @@ def clean_name(name):
         "_",
         name or "video"
     )
+
     return re.sub(r"\s+", " ", name).strip(" .")[:90] or "video"
 
 
@@ -202,6 +204,7 @@ def check_admin(x_admin_token: str = Header(default=None)):
 
     if not expiry or expiry < time.time():
         admin_sessions.pop(x_admin_token, None)
+
         raise HTTPException(
             401,
             "Oturum süresi dolmuş. Tekrar giriş yapın."
@@ -265,7 +268,9 @@ def admin_stats(
             if len(batch) < page_size:
                 break
 
-    except Exception:
+    except Exception as exc:
+        print("İstatistik okuma hatası:", str(exc))
+
         raise HTTPException(
             502,
             "İstatistikler Supabase üzerinden alınamadı."
@@ -284,6 +289,7 @@ def admin_stats(
 
     for i in range(7):
         day = today - timedelta(days=6 - i)
+
         daily[str(day)] = {
             "visits": 0,
             "downloads": 0
@@ -362,6 +368,7 @@ def admin_stats(
 @app.get("/health")
 def health():
     import yt_dlp
+
     return {
         "status": "ok",
         "service": "PALA ARŞİV",
@@ -372,6 +379,7 @@ def health():
 @app.get("/version")
 def version():
     import yt_dlp
+
     return {
         "yt_dlp_version": yt_dlp.version.__version__
     }
@@ -446,6 +454,7 @@ def download(req: LinkRequest):
                     "preferredquality": "192",
                 }],
             )
+
         else:
             opts = ydl_opts(
                 format="bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv*+ba/b",
@@ -466,6 +475,7 @@ def download(req: LinkRequest):
                 p for p in folder.glob("audio.mp3")
                 if p.is_file()
             ]
+
         else:
             candidates = [
                 p for p in folder.glob("video.*")
@@ -508,6 +518,7 @@ def download(req: LinkRequest):
 
     except Exception as exc:
         shutil.rmtree(folder, ignore_errors=True)
+
         raise HTTPException(
             500,
             "İndirme tamamlanamadı: " + str(exc)[:220]
